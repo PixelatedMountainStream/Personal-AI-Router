@@ -55,6 +55,12 @@ type engineState struct {
 	plat       *Platform
 	logs       *logBuffer
 	installDir string
+	// bundledInstall is the unmodified vendor recipe, available only when
+	// this engine's active install directory matches the bundled location.
+	bundledInstall *Install
+	// An orphan was still listening during recovery. Start or Stop retries
+	// the interrupted swap while holding opMu after initialization.
+	retryUpdateRecovery bool
 	// modelsDir is the resolved {models_dir}: the engine's model store, which no
 	// removal this service performs may delete. Empty when the manifest declares
 	// none, in which case uninstall has nothing to preserve.
@@ -210,16 +216,19 @@ type Executor struct {
 	// or a stop command, which later StopAll callers retry. The sweep writes it
 	// without retryMu, since stopAllOnce returns to no caller before the sweep
 	// finishes; retryMu serializes the retries that follow.
-	retryMu       sync.Mutex
-	failedStops   []string
-	mu            sync.Mutex
-	engines       map[string]*engineState
-	modelScope    *http.Server
-	modelScopeURL string
+	retryMu        sync.Mutex
+	failedStops    []string
+	mu             sync.Mutex
+	githubReleases map[string]*cachedGitHubRelease
+	githubRetryAt  time.Time
+	engines        map[string]*engineState
+	modelScope     *http.Server
+	modelScopeURL  string
 }
 
 func NewExecutor(reg *Registry, reporter *Reporter, emit func(string, any), baseDir string) *Executor {
 	return &Executor{
+<<<<<<< HEAD
 		reg:                  reg,
 		reporter:             reporter,
 		emit:                 emit,
@@ -239,6 +248,25 @@ func NewExecutor(reg *Registry, reporter *Reporter, emit func(string, any), base
 		unloadConfirmTimeout: 30 * time.Second,
 		unloadPollInterval:   500 * time.Millisecond,
 		engines:              make(map[string]*engineState),
+=======
+		reg:                 reg,
+		reporter:            reporter,
+		emit:                emit,
+		client:              newEngineHTTPClient(engineResponseHeaderTimeout),
+		ollamaLoadClient:    newEngineHTTPClient(ollamaLoadResponseHeaderTimeout),
+		progress:            newProgressHub(),
+		baseDir:             baseDir,
+		desired:             newDesiredStateStore(baseDir),
+		detectTimeout:       30 * time.Second,
+		actionTimeout:       30 * time.Minute,
+		pullProgressTimeout: 30 * time.Minute,
+		pullStartTimeout:    30 * time.Second,
+		pullCleanupTimeout:  5 * time.Second,
+		loadedPollInterval:  defaultLoadedPollSeconds * time.Second,
+		loadedPoke:          make(chan struct{}, 1),
+		githubReleases:      make(map[string]*cachedGitHubRelease),
+		engines:             make(map[string]*engineState),
+>>>>>>> 1045ba612f1753dc4cb98e3fe39c85d41a11af36
 	}
 }
 
@@ -326,6 +354,18 @@ func (e *Executor) state(engine string) (*engineState, error) {
 		logs:       newLogBuffer(),
 		port:       plat.Runtime.Port,
 		installDir: installDir,
+	}
+	if bundled, ok := e.reg.bundledPlatform(engine); ok && plat.InstallDir == bundled.InstallDir && filepath.IsAbs(installDir) {
+		st.bundledInstall = bundled.Install
+		switch engine {
+		case "ollama", "llamacpp":
+			err = recoverStagedEngineInstall(st)
+		case "vllm":
+			err = recoverVLLMUpdate(installDir)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("recover %s installation: %w", m.DisplayName, err)
+		}
 	}
 	if plat.ModelsDir != "" {
 		st.modelsDir = expandPath(plat.ModelsDir)
