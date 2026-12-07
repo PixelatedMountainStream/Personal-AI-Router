@@ -1,2 +1,2 @@
-sha=f2b0afbf3e78705155eac6242b88ab5c77c2718c
+sha=cc490ce545a37d3259a66517a7a9d90ae1a17766
 last_release_tag=v1.1.1
