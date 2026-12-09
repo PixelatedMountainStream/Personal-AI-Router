@@ -448,12 +448,11 @@ func (m *Manager) runRemote(ctx context.Context, msg *Message, order remoteOrder
 		m.codec.RespondError(msg.ID, -32602, "node is required")
 		return
 	}
-<<<<<<< HEAD
 	if msg.Method == "engine:remote-load-model" {
 		m.runRemotePinnedLoad(ctx, msg, p)
-=======
+		return
+	}
 	if (msg.Method == "engine:remote-check-updates" || msg.Method == "engine:remote-update") && !m.validUpdateEngine(msg, p.Engine) {
->>>>>>> cc490ce545a37d3259a66517a7a9d90ae1a17766
 		return
 	}
 	peer, ok := m.peers.lookup(p.Node)

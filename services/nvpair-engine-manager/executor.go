@@ -239,7 +239,6 @@ type Executor struct {
 
 func NewExecutor(reg *Registry, reporter *Reporter, emit func(string, any), baseDir string) *Executor {
 	return &Executor{
-<<<<<<< HEAD
 		reg:                  reg,
 		reporter:             reporter,
 		emit:                 emit,
@@ -258,26 +257,8 @@ func NewExecutor(reg *Registry, reporter *Reporter, emit func(string, any), base
 		largeModelBytes:      defaultLargeModelGiB << 30,
 		unloadConfirmTimeout: 30 * time.Second,
 		unloadPollInterval:   500 * time.Millisecond,
+		githubReleases:       make(map[string]*cachedGitHubRelease),
 		engines:              make(map[string]*engineState),
-=======
-		reg:                 reg,
-		reporter:            reporter,
-		emit:                emit,
-		client:              newEngineHTTPClient(engineResponseHeaderTimeout),
-		ollamaLoadClient:    newEngineHTTPClient(ollamaLoadResponseHeaderTimeout),
-		progress:            newProgressHub(),
-		baseDir:             baseDir,
-		desired:             newDesiredStateStore(baseDir),
-		detectTimeout:       30 * time.Second,
-		actionTimeout:       30 * time.Minute,
-		pullProgressTimeout: 30 * time.Minute,
-		pullStartTimeout:    30 * time.Second,
-		pullCleanupTimeout:  5 * time.Second,
-		loadedPollInterval:  defaultLoadedPollSeconds * time.Second,
-		loadedPoke:          make(chan struct{}, 1),
-		githubReleases:      make(map[string]*cachedGitHubRelease),
-		engines:             make(map[string]*engineState),
->>>>>>> cc490ce545a37d3259a66517a7a9d90ae1a17766
 	}
 }
 

@@ -141,6 +141,7 @@ const SKIPPED_EXTENSIONS = new Map([
     ['.mod', 'maintained by the Go toolchain'],
     ['.sum', 'maintained by the Go toolchain'],
     ['.txt', 'license text, IETF RFCs, and byte-compared test fixtures'],
+    ['.patch', 'unified diffs applied byte-for-byte by git apply; a header would corrupt them'],
 ])
 
 // Matched on the file name alone, in any directory.
