@@ -167,8 +167,7 @@ type Executor struct {
 	// notification path. See progress.go.
 	progress *progressHub
 	baseDir  string // default user-scoped install base
-	// settingsOverrides returns the flat node-settings engine overrides
-	// (engine_slots.*, engine_ctx_per_slot.*, jit_load.*); nil means none.
+	// settingsOverrides returns flat node-settings engine overrides; nil means none.
 	settingsOverrides func() map[string]json.RawMessage
 	// desired persists explicit per-engine ON/OFF intent. Runtime state remains
 	// in-memory; shutdown cleanup must not rewrite this store.
@@ -202,10 +201,8 @@ type Executor struct {
 	// tick. Buffered depth 1: a coalesced signal is enough.
 	loadedPoke chan struct{}
 
-	// Pinned-load exclusivity (exclusive.go). loadMu serializes pinned loads
-	// node-wide; largeModelBytes is the resident size from which a model counts
-	// as large; ops overrides the engine operations in tests; onMultiLarge
-	// replaces the watcher's warning in tests.
+	// Pinned-load exclusivity (exclusive.go): loadMu serializes pinned loads node-wide;
+	// largeModelBytes is the large-model threshold; ops/onMultiLarge are test hooks.
 	loadMu               sync.Mutex
 	largeModelBytes      int64
 	unloadConfirmTimeout time.Duration
