@@ -11,6 +11,24 @@ published releases on GitHub.
 Builds from this repository are unsigned and configure no update feed, so
 automatic updates are unavailable in them.
 
+## 1.1.23 — Debian purge removes the LM Studio daemon installed by PAIR (#273)
+
+- Running `apt purge nvpair` cleans up the LM Studio daemon installed by PAIR and preserves downloaded models. A plain `apt remove nvpair` keeps the daemon and its ownership record for reinstall.
+
+## 1.1.22 — Reject malformed peer identifiers when pairing or joining a cluster (#260)
+
+- Cluster peers are now identified only by canonical lowercase UUIDs. A peer whose certificate or pairing details carry any other identifier, including a path-like one, is refused instead of being trusted.
+- Every service that reads the trusted-peer store now applies the same rule, so a pin the cluster manager rejects is no longer trusted by any other service.
+- Existing trusted peers whose identifier is not a canonical UUID will no longer load and must be paired again.
+
+## 1.1.21 — Keep engine updates discoverable during GitHub quota limits (#272)
+
+- PAIR can discover verified engine updates when a shared network exhausts
+- its GitHub API quota. If an update check still fails, the engine row
+- shows its status and retry information. If GitHub rate-limits an update
+- already offered, PAIR shows the retry time in your local time zone and
+- enables Retry when the cooldown ends.
+
 ## 1.1.20 — Allow more time for llama.cpp updates on macOS (#266)
 
 - PAIR gives llama.cpp up to 30 seconds to report its build on macOS. If the downloaded build takes too long, the update dialog explains the timeout and the current installation stays available.
