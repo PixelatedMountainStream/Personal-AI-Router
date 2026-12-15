@@ -23,12 +23,13 @@ import (
 // remoteParam is the shared input for the engine:remote-* methods. Fields not
 // relevant to a given method are ignored.
 type remoteParam struct {
-	Node   string          `json:"node"`
-	Engine string          `json:"engine,omitempty"`
-	Start  bool            `json:"start,omitempty"`
-	Port   int             `json:"port,omitempty"`
-	Model  string          `json:"model,omitempty"`
-	Params json.RawMessage `json:"params,omitempty"`
+	LatestVersion string          `json:"latestVersion,omitempty"`
+	Node          string          `json:"node"`
+	Engine        string          `json:"engine,omitempty"`
+	Start         bool            `json:"start,omitempty"`
+	Port          int             `json:"port,omitempty"`
+	Model         string          `json:"model,omitempty"`
+	Params        json.RawMessage `json:"params,omitempty"`
 	// OpID is the client's name for an engine:remote-pull-model, which the
 	// pull's frames and reply carry in place of a minted one; see validOpID.
 	// Only that method reads it.
@@ -448,12 +449,20 @@ func (m *Manager) runRemote(ctx context.Context, msg *Message, order remoteOrder
 		m.codec.RespondError(msg.ID, -32602, "node is required")
 		return
 	}
+<<<<<<< HEAD
 	if msg.Method == "engine:remote-load-model" {
 		m.runRemotePinnedLoad(ctx, msg, p)
 		return
 	}
 	if (msg.Method == "engine:remote-check-updates" || msg.Method == "engine:remote-update") && !m.validUpdateEngine(msg, p.Engine) {
 		return
+=======
+	switch msg.Method {
+	case "engine:remote-check-updates", "engine:remote-update", "engine:remote-dismiss-update-notice":
+		if !m.validUpdateEngine(msg, p.Engine) {
+			return
+		}
+>>>>>>> d384e03caea4cd7bd650ce2a4cf364ef7d7a9e2e
 	}
 	peer, ok := m.peers.lookup(p.Node)
 	if !ok {
@@ -467,6 +476,10 @@ func (m *Manager) runRemote(ctx context.Context, msg *Message, order remoteOrder
 	}
 
 	switch msg.Method {
+	case "engine:remote-dismiss-update-notice":
+		_, err := client.postJSON(ctx, controlDismissUpdateNoticePath, p.Engine, engineUpdateRequest{Engine: p.Engine, LatestVersion: p.LatestVersion})
+		m.respondOrErr(msg, nil, err)
+
 	case "engine:remote-get-installed":
 		res, err := client.getEngines(ctx)
 		m.respondOrErr(msg, res, err)
