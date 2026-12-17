@@ -449,20 +449,15 @@ func (m *Manager) runRemote(ctx context.Context, msg *Message, order remoteOrder
 		m.codec.RespondError(msg.ID, -32602, "node is required")
 		return
 	}
-<<<<<<< HEAD
 	if msg.Method == "engine:remote-load-model" {
 		m.runRemotePinnedLoad(ctx, msg, p)
 		return
 	}
-	if (msg.Method == "engine:remote-check-updates" || msg.Method == "engine:remote-update") && !m.validUpdateEngine(msg, p.Engine) {
-		return
-=======
 	switch msg.Method {
 	case "engine:remote-check-updates", "engine:remote-update", "engine:remote-dismiss-update-notice":
 		if !m.validUpdateEngine(msg, p.Engine) {
 			return
 		}
->>>>>>> 83c28687a4b059943864bdf31a7e308bc890979e
 	}
 	peer, ok := m.peers.lookup(p.Node)
 	if !ok {
@@ -675,9 +670,7 @@ func (m *Manager) remoteProgressFn(opID, node string, opIDs ...string) func(stre
 	}
 }
 
-// runRemotePinnedLoad serves engine:remote-load-model as a pinned load on the
-// target node ("self" = this node). Params: {node, engine, model,
-// context_length?, parallel?, evict?}; result: PinnedResult.
+// runRemotePinnedLoad serves engine:remote-load-model ("self" = this node).
 func (m *Manager) runRemotePinnedLoad(ctx context.Context, msg *Message, p remoteParam) {
 	res, err := m.pinnedLoad(ctx, p.Node, PinnedRequest{Engine: p.Engine, Model: p.Model, LoadOpts: p.LoadOpts, Evict: p.Evict})
 	if err != nil {

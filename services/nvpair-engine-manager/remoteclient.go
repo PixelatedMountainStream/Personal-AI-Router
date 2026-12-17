@@ -77,8 +77,7 @@ func waitsForEngineReadiness(path, engine string) bool {
 	if path == controlLoadPath {
 		return engine == "ollama" || engine == "vllm"
 	}
-	// A pinned load may unload a resident model, wait for it to leave, and then
-	// cold-load the target: always longer than the ordinary header budget.
+	// A pinned load may unload, wait, then cold-load: exceeds the header budget.
 	if path == controlPinnedLoadPath {
 		return true
 	}
