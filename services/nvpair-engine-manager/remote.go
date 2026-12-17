@@ -23,12 +23,13 @@ import (
 // remoteParam is the shared input for the engine:remote-* methods. Fields not
 // relevant to a given method are ignored.
 type remoteParam struct {
-	Node   string          `json:"node"`
-	Engine string          `json:"engine,omitempty"`
-	Start  bool            `json:"start,omitempty"`
-	Port   int             `json:"port,omitempty"`
-	Model  string          `json:"model,omitempty"`
-	Params json.RawMessage `json:"params,omitempty"`
+	LatestVersion string          `json:"latestVersion,omitempty"`
+	Node          string          `json:"node"`
+	Engine        string          `json:"engine,omitempty"`
+	Start         bool            `json:"start,omitempty"`
+	Port          int             `json:"port,omitempty"`
+	Model         string          `json:"model,omitempty"`
+	Params        json.RawMessage `json:"params,omitempty"`
 	// OpID is the client's name for an engine:remote-pull-model, which the
 	// pull's frames and reply carry in place of a minted one; see validOpID.
 	// Only that method reads it.
@@ -452,8 +453,11 @@ func (m *Manager) runRemote(ctx context.Context, msg *Message, order remoteOrder
 		m.runRemotePinnedLoad(ctx, msg, p)
 		return
 	}
-	if (msg.Method == "engine:remote-check-updates" || msg.Method == "engine:remote-update") && !m.validUpdateEngine(msg, p.Engine) {
-		return
+	switch msg.Method {
+	case "engine:remote-check-updates", "engine:remote-update", "engine:remote-dismiss-update-notice":
+		if !m.validUpdateEngine(msg, p.Engine) {
+			return
+		}
 	}
 	peer, ok := m.peers.lookup(p.Node)
 	if !ok {
@@ -467,18 +471,16 @@ func (m *Manager) runRemote(ctx context.Context, msg *Message, order remoteOrder
 	}
 
 	switch msg.Method {
+	case "engine:remote-dismiss-update-notice":
+		_, err := client.postJSON(ctx, controlDismissUpdateNoticePath, p.Engine, engineUpdateRequest{Engine: p.Engine, LatestVersion: p.LatestVersion})
+		m.respondOrErr(msg, nil, err)
+
 	case "engine:remote-get-installed":
 		res, err := client.getEngines(ctx)
 		m.respondOrErr(msg, res, err)
 
 	case "engine:remote-check-updates":
-		ctx, cancel := context.WithTimeout(ctx, remoteResponseHeaderTimeout)
-		defer cancel()
-		data, err := client.postJSON(ctx, controlCheckUpdatesPath, p.Engine, engineUpdateRequest{Engine: p.Engine})
-		var result engineUpdateResult
-		if err == nil {
-			err = json.Unmarshal(data, &result)
-		}
+		result, err := client.checkUpdates(ctx, p.Engine)
 		m.respondOrErr(msg, result, err)
 
 	case "engine:remote-install", "engine:remote-update":
@@ -668,9 +670,7 @@ func (m *Manager) remoteProgressFn(opID, node string, opIDs ...string) func(stre
 	}
 }
 
-// runRemotePinnedLoad serves engine:remote-load-model as a pinned load on the
-// target node ("self" = this node). Params: {node, engine, model,
-// context_length?, parallel?, evict?}; result: PinnedResult.
+// runRemotePinnedLoad serves engine:remote-load-model ("self" = this node).
 func (m *Manager) runRemotePinnedLoad(ctx context.Context, msg *Message, p remoteParam) {
 	res, err := m.pinnedLoad(ctx, p.Node, PinnedRequest{Engine: p.Engine, Model: p.Model, LoadOpts: p.LoadOpts, Evict: p.Evict})
 	if err != nil {
